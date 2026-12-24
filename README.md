@@ -157,6 +157,7 @@ Zero values in `repocache.TTL` fall back to 5 minutes.
 ### Behavior notes
 
 * Reads are cache-aside; `Save` writes through and `Remove` deletes every lookup key of that authorization; saving or removing a consent updates the cache immediately.
+* `UserRepository` has no write method, so call `Store.InvalidateUser(userID, userName)` after changing a user (for example a password change) to drop the cached user and password hash entries.
 * Token / code values are hashed with SHA-256 in keys, so raw tokens never show up in Redis key listings or logs.
 * The TTL of an authorization entry never exceeds its `ExpiresAt` (or `RefreshTokenExpiresAt` for the refresh token key), so stale entries cannot outlive the token.
 * Redis errors and timeouts (200ms per call) are treated as a cache miss: requests always fall back to the repository, so an unavailable Redis only causes extra database load.

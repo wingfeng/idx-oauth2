@@ -275,3 +275,25 @@ func TestUserRepositoryDoesNotCacheEmptyPasswordHash(t *testing.T) {
 		t.Fatalf("expect empty hash not to be cached, got %d calls", inner.byPwd)
 	}
 }
+
+func TestInvalidateUserClearsAllUserKeys(t *testing.T) {
+	inner := &stubUserRepository{user: &model.User{}, hash: "hash"}
+	store := New(cache.NewMemory(16), "test:", TTL{})
+	userRepo := store.User(inner)
+
+	userRepo.GetUser("u1")
+	userRepo.GetUserByName("User1")
+	userRepo.GetUserPasswordHash("user1")
+	if inner.byID != 1 || inner.byName != 1 || inner.byPwd != 1 {
+		t.Fatalf("expect initial lookups, got id=%d name=%d pwd=%d", inner.byID, inner.byName, inner.byPwd)
+	}
+
+	store.InvalidateUser("u1", "USER1")
+
+	userRepo.GetUser("u1")
+	userRepo.GetUserByName("user1")
+	userRepo.GetUserPasswordHash("user1")
+	if inner.byID != 2 || inner.byName != 2 || inner.byPwd != 2 {
+		t.Fatalf("expect lookups after invalidation, got id=%d name=%d pwd=%d", inner.byID, inner.byName, inner.byPwd)
+	}
+}

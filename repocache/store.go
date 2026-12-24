@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/wingfeng/idx-oauth2/cache"
@@ -100,6 +101,22 @@ func (s *Store) Consent(inner repo.ConsentRepository) repo.ConsentRepository {
 // User 返回带缓存的用户仓储。
 func (s *Store) User(inner repo.UserRepository) repo.UserRepository {
 	return &cachedUserRepository{inner: inner, cache: s.cache, prefix: s.prefix + "user:", ttl: s.ttl.User, newUser: s.newUser}
+}
+
+// InvalidateUser 删除指定用户的缓存条目，用户资料或密码变更后调用。
+// userID 或 userName 为空时跳过对应的键。
+func (s *Store) InvalidateUser(userID, userName string) {
+	keys := make([]string, 0, 3)
+	if userID != "" {
+		keys = append(keys, s.prefix+"user:id:"+userID)
+	}
+	if userName != "" {
+		name := strings.ToLower(userName)
+		keys = append(keys, s.prefix+"user:name:"+name, s.prefix+"user:pwd:"+name)
+	}
+	if len(keys) > 0 {
+		s.cache.Delete(keys...)
+	}
 }
 
 // tokenKey 对令牌类取值做定长哈希，避免超长键以及令牌出现在键列表和日志中。
