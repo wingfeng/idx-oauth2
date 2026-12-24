@@ -8,7 +8,7 @@ import (
 	"encoding/pem"
 	"testing"
 
-	"github.com/golang-jwt/jwt"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/wingfeng/idx-oauth2/conf"
 	"github.com/wingfeng/idx-oauth2/model"
 	"github.com/wingfeng/idx-oauth2/service/impl"
