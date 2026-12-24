@@ -84,7 +84,6 @@ func (srv *DefaultAuthorizeService) GetAuthorizationByAccessToken(token string) 
 	return srv.repo.GetAuthorizationByAccessToken(token)
 }
 func (srv *DefaultAuthorizeService) GetAuthorizationByRefreshToken(token string) *model.Authorization {
-	//Todo: regenerate token
 	auth := srv.repo.GetAuthorizationByRefreshToken(token)
 	if auth != nil {
 		auth.UpdateExiresAt(int64(srv.Config.TokenLifeTime))

@@ -20,18 +20,18 @@ func (c *EndSessionController) EndSession(ctx *gin.Context) {
 		ctx.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
-	//todo:extract client info and redirecturi from id_token
-	// err := c.ClientService.ValidateLogoutUri(req.ClientId, req.PostLogoutRedirectUri)
-	// if err != nil {
-	// 	ctx.JSON(400, gin.H{"error": err.Error()})
-	// }
-	session := sessions.Default(ctx)
-	session.Delete(Const_Principle)
-	session.Save()
+	//仅允许跳转到客户端注册的登出地址，避免开放重定向
 	url := req.PostLogoutRedirectUri
 	if strings.EqualFold(url, "") {
 		url = ctx.Request.Referer()
+	} else if err := c.ClientService.ValidateLogoutUri(req.ClientId, url); err != nil {
+		ctx.JSON(400, gin.H{"error": err.Error()})
+		return
 	}
+
+	session := sessions.Default(ctx)
+	session.Delete(Const_Principle)
+	session.Save()
 	if req.State != "" {
 		if strings.Contains(req.PostLogoutRedirectUri, "?") {
 			url = url + "&state=" + req.State
