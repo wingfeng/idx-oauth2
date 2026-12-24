@@ -10,16 +10,18 @@ import (
 )
 
 type cachedClientRepository struct {
-	inner  repo.ClientRepository
-	cache  cache.Cache
-	prefix string
-	ttl    time.Duration
+	inner     repo.ClientRepository
+	cache     cache.Cache
+	prefix    string
+	ttl       time.Duration
+	newClient func() model.IClient
 }
 
 func (r *cachedClientRepository) GetClientByClientID(id string) (model.IClient, error) {
 	key := r.prefix + strings.ToLower(id)
-	if v, ok := r.cache.Get(key); ok {
-		if client, ok := v.(model.IClient); ok {
+	if data, ok := r.cache.Get(key); ok {
+		client := r.newClient()
+		if decode(data, client) {
 			return client, nil
 		}
 	}
@@ -27,6 +29,8 @@ func (r *cachedClientRepository) GetClientByClientID(id string) (model.IClient, 
 	if err != nil || client == nil {
 		return client, err
 	}
-	r.cache.Set(key, client, jitter(r.ttl))
+	if data, ok := encode(client); ok {
+		r.cache.Set(key, data, jitter(r.ttl))
+	}
 	return client, nil
 }

@@ -50,9 +50,10 @@ func (r *cachedAuthorizationRepository) lookup(value string, load func(string) *
 		return load(value)
 	}
 	key := r.prefix + tokenKey(value)
-	if v, ok := r.cache.Get(key); ok {
-		if authorization, ok := v.(*model.Authorization); ok {
-			return clone(authorization)
+	if data, ok := r.cache.Get(key); ok {
+		var authorization model.Authorization
+		if decode(data, &authorization) {
+			return &authorization
 		}
 	}
 	authorization := load(value)
@@ -63,10 +64,13 @@ func (r *cachedAuthorizationRepository) lookup(value string, load func(string) *
 	return authorization
 }
 
-// store 以副本形式写入所有非空查找键，TTL 被授权自身的过期时间截断。
+// store 写入所有非空查找键，TTL 被授权自身的过期时间截断。
 func (r *cachedAuthorizationRepository) store(authorization *model.Authorization) {
+	data, ok := encode(authorization)
+	if !ok {
+		return
+	}
 	now := time.Now()
-	stored := clone(authorization)
 	for key, expireAt := range r.keysWithExpiry(authorization) {
 		ttl := r.ttl
 		if left := expireAt.Sub(now); left < ttl {
@@ -75,7 +79,7 @@ func (r *cachedAuthorizationRepository) store(authorization *model.Authorization
 		if ttl <= 0 {
 			continue
 		}
-		r.cache.Set(key, stored, jitter(ttl))
+		r.cache.Set(key, data, jitter(ttl))
 	}
 }
 
@@ -108,13 +112,4 @@ func (r *cachedAuthorizationRepository) keysWithExpiry(authorization *model.Auth
 	add(authorization.DeviceCode, expireAt)
 	add(authorization.UserCode, expireAt)
 	return result
-}
-
-// clone 返回浅拷贝，避免调用方修改授权对象时污染缓存中的副本。
-func clone(authorization *model.Authorization) *model.Authorization {
-	if authorization == nil {
-		return nil
-	}
-	stored := *authorization
-	return &stored
 }

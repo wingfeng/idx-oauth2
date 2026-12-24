@@ -20,6 +20,7 @@ import (
 	"github.com/wingfeng/idx-gorm/repo"
 	oauth2 "github.com/wingfeng/idx-oauth2"
 	"github.com/wingfeng/idx-oauth2/cache"
+	"github.com/wingfeng/idx-oauth2/model"
 	"github.com/wingfeng/idx-oauth2/repocache"
 
 	"github.com/wingfeng/idx-oauth2/conf"
@@ -58,8 +59,10 @@ func main() {
 	//初始化DB
 	db := idxgorm.GetDB(dbDriver, dbConnection)
 
-	//初始化缓存，单实例部署使用进程内 LRU 缓存
-	cacheStore := repocache.New(cache.NewMemory(10000), "oauth2:"+config.TenantPath+":", repocache.TTL{})
+	//初始化缓存，单实例部署使用进程内 LRU 缓存；多实例部署可换成 cache/redis
+	cacheStore := repocache.New(cache.NewMemory(10000), "oauth2:"+config.TenantPath+":", repocache.TTL{},
+		repocache.WithClientType(func() model.IClient { return &models.Client{} }),
+		repocache.WithUserType(func() model.IUser { return &models.User{} }))
 
 	router := gin.Default()
 	store := gormsessions.NewStore(db, true, []byte("secret"))

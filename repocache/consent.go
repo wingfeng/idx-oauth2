@@ -16,16 +16,19 @@ type cachedConsentRepository struct {
 
 func (r *cachedConsentRepository) GetConsents(clientId string, principal string) ([]string, error) {
 	key := r.prefix + clientId + ":" + principal
-	if v, ok := r.cache.Get(key); ok {
-		if scopes, ok := v.([]string); ok {
-			return append([]string(nil), scopes...), nil
+	if data, ok := r.cache.Get(key); ok {
+		var scopes []string
+		if decode(data, &scopes) {
+			return scopes, nil
 		}
 	}
 	scopes, err := r.inner.GetConsents(clientId, principal)
 	if err != nil {
 		return nil, err
 	}
-	r.cache.Set(key, append([]string(nil), scopes...), jitter(r.ttl))
+	if data, ok := encode(scopes); ok {
+		r.cache.Set(key, data, jitter(r.ttl))
+	}
 	return scopes, nil
 }
 
@@ -33,8 +36,9 @@ func (r *cachedConsentRepository) SaveConsents(clientId string, principal string
 	if err := r.inner.SaveConsents(clientId, principal, scopes); err != nil {
 		return err
 	}
-	key := r.prefix + clientId + ":" + principal
-	r.cache.Set(key, append([]string(nil), scopes...), jitter(r.ttl))
+	if data, ok := encode(scopes); ok {
+		r.cache.Set(r.prefix+clientId+":"+principal, data, jitter(r.ttl))
+	}
 	return nil
 }
 

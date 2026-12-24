@@ -10,16 +10,18 @@ import (
 )
 
 type cachedUserRepository struct {
-	inner  repo.UserRepository
-	cache  cache.Cache
-	prefix string
-	ttl    time.Duration
+	inner   repo.UserRepository
+	cache   cache.Cache
+	prefix  string
+	ttl     time.Duration
+	newUser func() model.IUser
 }
 
 func (r *cachedUserRepository) GetUser(userId string) (model.IUser, error) {
 	key := r.prefix + "id:" + userId
-	if v, ok := r.cache.Get(key); ok {
-		if user, ok := v.(model.IUser); ok {
+	if data, ok := r.cache.Get(key); ok {
+		user := r.newUser()
+		if decode(data, user) {
 			return user, nil
 		}
 	}
@@ -27,14 +29,17 @@ func (r *cachedUserRepository) GetUser(userId string) (model.IUser, error) {
 	if err != nil || user == nil {
 		return user, err
 	}
-	r.cache.Set(key, user, jitter(r.ttl))
+	if data, ok := encode(user); ok {
+		r.cache.Set(key, data, jitter(r.ttl))
+	}
 	return user, nil
 }
 
 func (r *cachedUserRepository) GetUserByName(userName string) (model.IUser, error) {
 	key := r.prefix + "name:" + strings.ToLower(userName)
-	if v, ok := r.cache.Get(key); ok {
-		if user, ok := v.(model.IUser); ok {
+	if data, ok := r.cache.Get(key); ok {
+		user := r.newUser()
+		if decode(data, user) {
 			return user, nil
 		}
 	}
@@ -42,14 +47,17 @@ func (r *cachedUserRepository) GetUserByName(userName string) (model.IUser, erro
 	if err != nil || user == nil {
 		return user, err
 	}
-	r.cache.Set(key, user, jitter(r.ttl))
+	if data, ok := encode(user); ok {
+		r.cache.Set(key, data, jitter(r.ttl))
+	}
 	return user, nil
 }
 
 func (r *cachedUserRepository) GetUserPasswordHash(userName string) (string, error) {
 	key := r.prefix + "pwd:" + strings.ToLower(userName)
-	if v, ok := r.cache.Get(key); ok {
-		if hash, ok := v.(string); ok {
+	if data, ok := r.cache.Get(key); ok {
+		var hash string
+		if decode(data, &hash) {
 			return hash, nil
 		}
 	}
@@ -60,6 +68,8 @@ func (r *cachedUserRepository) GetUserPasswordHash(userName string) (string, err
 	if hash == "" {
 		return "", nil
 	}
-	r.cache.Set(key, hash, jitter(r.ttl))
+	if data, ok := encode(hash); ok {
+		r.cache.Set(key, data, jitter(r.ttl))
+	}
 	return hash, nil
 }

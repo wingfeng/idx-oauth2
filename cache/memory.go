@@ -19,7 +19,7 @@ type Memory struct {
 
 type record struct {
 	key      string
-	value    any
+	value    []byte
 	expireAt time.Time
 }
 
@@ -35,7 +35,7 @@ func NewMemory(size int) *Memory {
 	}
 }
 
-func (m *Memory) Get(key string) (any, bool) {
+func (m *Memory) Get(key string) ([]byte, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	el, ok := m.items[key]
@@ -54,7 +54,7 @@ func (m *Memory) Get(key string) (any, bool) {
 	return r.value, true
 }
 
-func (m *Memory) Set(key string, value any, ttl time.Duration) {
+func (m *Memory) Set(key string, value []byte, ttl time.Duration) {
 	if ttl <= 0 {
 		return
 	}
