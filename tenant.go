@@ -42,7 +42,21 @@ func NewTenant(config *conf.Config,
 	userService service.UserService,
 	tokenService service.TokenService,
 	jwks *conf.JWKS,
+	opts ...Option,
 ) *Tenant {
+
+	options := &tenantOptions{}
+	for _, opt := range opts {
+		opt(options)
+	}
+	if store := options.cacheStore; store != nil {
+		clientRepo = store.Client(clientRepo)
+		authRepo = store.Authorization(authRepo)
+		consentRepo = store.Consent(consentRepo)
+		if userService, ok := userService.(*service.DefaultUserService); ok && userService.UserRepository != nil {
+			userService.UserRepository = store.User(userService.UserRepository)
+		}
+	}
 
 	clientService := service.NewClientService(clientRepo)
 	consentService := &service.DefaultConsentService{Repo: consentRepo}
