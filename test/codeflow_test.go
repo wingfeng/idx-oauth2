@@ -239,7 +239,7 @@ func Test_CodeNoSecretflow(t *testing.T) {
 	query.Add("redirect_uri", "http://localhost:9000/callback")
 	query.Add("grant_type", "authorization_code")
 	query.Add("client_id", client_id)
-	req, _ = http.NewRequest("POST", "/oauth2/token", bytes.NewBufferString(query.Encode()))
+	req, _ = http.NewRequest("POST", "/idx/oauth2/token", bytes.NewBufferString(query.Encode()))
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 
 	recorder = httptest.NewRecorder()
