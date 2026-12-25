@@ -42,6 +42,13 @@ type AuthorizationRepository interface {
 	GetAuthorizationByUserCode(user_code string) *model.Authorization
 }
 
+// AuthorizationQueryRepository 是 AuthorizationRepository 的可选扩展。
+// 支持按主体查询授权的仓储实现（登出时吊销令牌使用）应实现该接口。
+type AuthorizationQueryRepository interface {
+	// GetAuthorizationsByPrincipal 返回指定主体（可限定客户端）的全部授权，clientId 为空表示不限定客户端。
+	GetAuthorizationsByPrincipal(principal string, clientId string) []*model.Authorization
+}
+
 type InMemoryAuthorizeRepository struct {
 	lock           sync.RWMutex
 	Authorizations map[string]*model.Authorization
@@ -113,4 +120,20 @@ func (repo *InMemoryAuthorizeRepository) GetAuthorizationByUserCode(user_code st
 		}
 	}
 	return nil
+}
+
+func (repo *InMemoryAuthorizeRepository) GetAuthorizationsByPrincipal(principal string, clientId string) []*model.Authorization {
+	repo.lock.RLock()
+	defer repo.lock.RUnlock()
+	result := make([]*model.Authorization, 0)
+	for _, authorization := range repo.Authorizations {
+		if authorization.PrincipalName != principal {
+			continue
+		}
+		if clientId != "" && authorization.ClientId != clientId {
+			continue
+		}
+		result = append(result, authorization)
+	}
+	return result
 }

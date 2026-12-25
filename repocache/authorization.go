@@ -45,6 +45,16 @@ func (r *cachedAuthorizationRepository) GetAuthorizationByUserCode(userCode stri
 	return r.lookup(userCode, r.inner.GetAuthorizationByUserCode)
 }
 
+// GetAuthorizationsByPrincipal 按主体查询授权，委托给支持该能力的底层仓储；
+// 底层不支持时返回 nil，登出流程会跳过令牌吊销。
+func (r *cachedAuthorizationRepository) GetAuthorizationsByPrincipal(principal string, clientId string) []*model.Authorization {
+	query, ok := r.inner.(repo.AuthorizationQueryRepository)
+	if !ok {
+		return nil
+	}
+	return query.GetAuthorizationsByPrincipal(principal, clientId)
+}
+
 func (r *cachedAuthorizationRepository) lookup(value string, load func(string) *model.Authorization) *model.Authorization {
 	if value == "" {
 		return load(value)

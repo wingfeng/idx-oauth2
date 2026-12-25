@@ -29,7 +29,7 @@ func AuthMiddleware(ctx *gin.Context) {
 		slog.Debug("User Authorized", "user", principle)
 	}
 
-	ignorePaths := []string{"/login", "/oauth2/token", "/oauth2/authorize", "/oauth2/device",
+	ignorePaths := []string{"/login", "/logout", "/oauth2/token", "/oauth2/authorize", "/oauth2/device",
 		"/.well-known/openid-configuration",
 		"/.well-known/jwks",
 		"/oauth2/userinfo",

@@ -97,7 +97,12 @@ func NewTenant(config *conf.Config,
 		ClientService:    s.ClientService,
 		TokenService:     s.TokenService,
 	}
-	s.endSessionCtrl = &endpoint.EndSessionController{ClientService: clientService}
+	s.endSessionCtrl = &endpoint.EndSessionController{
+		ClientService:    clientService,
+		AuthorizeService: authorizeService,
+		Config:           config,
+		JWKS:             jwks,
+	}
 	s.checkSessionCtrl = &endpoint.CheckSessionController{}
 
 	s.consentCtrl = &endpoint.ConsentController{ConsentService: consentService}
@@ -105,7 +110,7 @@ func NewTenant(config *conf.Config,
 		UserService: userService,
 		Config:      config,
 	}
-	s.LogoutCtrl = &endpoint.LogoutController{ClientService: clientService, Config: config}
+	s.LogoutCtrl = &endpoint.LogoutController{ClientService: clientService, Config: config, EndSession: s.endSessionCtrl}
 	s.IndexCtrl = &endpoint.IndexController{Config: config}
 	return s
 }
@@ -151,6 +156,7 @@ func (s *Tenant) InitOAuth2Router(router *gin.Engine, SessionHandler func(ctx *g
 
 	group.POST(config.RevocationEndpoint, s.revokeCtrl.PostRevoke)
 	group.GET(config.EndSessionEndpoint, s.endSessionCtrl.EndSession)
+	group.POST(config.EndSessionEndpoint, s.endSessionCtrl.EndSession)
 
 	group.GET(config.CheckSessionIframe, s.checkSessionCtrl.CheckSession)
 

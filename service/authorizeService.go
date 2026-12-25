@@ -58,6 +58,13 @@ type AuthorizeService interface {
 	GenerateDeviceCode() string
 }
 
+// AuthorizationRevoker 定义按主体吊销授权（access/refresh token）的能力。
+// AuthorizeService 的默认实现支持该接口，调用方可按需断言使用。
+type AuthorizationRevoker interface {
+	// RevokeByPrincipal 吊销指定主体在指定客户端下的授权，clientId 为空表示不限定客户端，返回吊销数量。
+	RevokeByPrincipal(principal string, clientId string) int
+}
+
 type DefaultAuthorizeService struct {
 	repo          repo.AuthorizationRepository
 	TokenService  TokenService
@@ -210,6 +217,19 @@ func (srv *DefaultAuthorizeService) CreateDeviceAuthorization(clientId string, s
 	srv.Save(auth)
 	return auth
 
+}
+func (srv *DefaultAuthorizeService) RevokeByPrincipal(principal string, clientId string) int {
+	query, ok := srv.repo.(repo.AuthorizationQueryRepository)
+	if !ok {
+		slog.Warn("authorization repository does not support query by principal, tokens are kept",
+			"principal", principal, "client_id", clientId)
+		return 0
+	}
+	authorizations := query.GetAuthorizationsByPrincipal(principal, clientId)
+	for _, authorization := range authorizations {
+		srv.repo.Remove(authorization)
+	}
+	return len(authorizations)
 }
 func GetGrantTypeByReponseType(responseType string) []string {
 	tmp := strings.Split(responseType, " ")

@@ -92,7 +92,8 @@ func (cs *DefaultClientService) ValidateLogoutUri(clientId string, url string) e
 	}
 	uris := client.GetPostLogoutUris()
 	for _, uri := range uris {
-		if strings.EqualFold(uri, url) {
+		//登出地址必须与登记值完全一致，避免大小写变体绕过白名单
+		if uri == url {
 			return nil
 		}
 	}
